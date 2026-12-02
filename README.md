@@ -76,7 +76,7 @@ People rarely describe how they feel in a single clean sentence. A journal entry
 - **🧭 Deterministic action layer**: transparent rules turn the prediction into a concrete next step (for example box breathing now, grounding within 15 minutes, rest, deep work) with a suggested timing.
 - **🔒 Privacy-first by design**: journal text is processed in memory only. The server neither stores it nor writes it to request logs, and the browser history keeps only the state, intensity, confidence and timestamp.
 - **🪶 Zero third-party runtime dependencies**: the web app runs on Python's standard library, with its own compact Naive Bayes implementation, so it starts instantly and deploys anywhere.
-- **🌿 Accessible, responsive interface**: check-in, insights and a model explainer, with a calm design, keyboard support and a mobile layout.
+- **🌿 Modern landing page and guided check-in**: a clear hero, three simple steps, a three-step check-in (write, add context, see your read) with an animated result, a patterns view and a model explainer. It uses two colours (deep indigo and coral), gentle motion that respects reduced-motion settings, keyboard support and a mobile layout.
 - **🔬 Research notebook included**: `Model.ipynb` holds the original TF-IDF + XGBoost experiments that the web model was derived from.
 
 ---
