@@ -1,0 +1,63 @@
+"""Vercel serverless function for the Emotional Intelligence System.
+
+vercel.json routes both API paths here:
+  GET  /api/overview  -> training-set summary
+  POST /api/analyze   -> emotional state, intensity and a suggested next step
+
+The model is trained from train_data.csv when the function starts (about 0.2 s), then reused for every request
+while the function stays warm. The standard library is the only dependency. Journal text is never logged or stored.
+"""
+
+from http.server import BaseHTTPRequestHandler
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from emotion_model import EmotionModel  # noqa: E402
+
+MODEL = EmotionModel(ROOT / "train_data.csv")
+MAX_BODY = 128_000
+
+
+class handler(BaseHTTPRequestHandler):
+    def _send_json(self, status, value):
+        body = json.dumps(value, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self._send_json(
+            200,
+            {
+                "training_samples": MODEL.state_model.total_rows,
+                "state_counts": MODEL.state_counts,
+                "states": MODEL.state_model.classes,
+                "features": ["journal text", "sleep", "energy", "stress", "session context"],
+            },
+        )
+
+    def do_POST(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > MAX_BODY:
+                raise ValueError("The check-in could not be read. Please try again.")
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("The check-in details are incomplete.")
+            self._send_json(200, MODEL.analyze(payload))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self._send_json(400, {"error": "The check-in could not be read. Please try again."})
+        except ValueError as error:
+            self._send_json(400, {"error": str(error)})
+
+    def log_message(self, format_string, *args):
+        # Never log request bodies or journal text.
+        pass

@@ -6,7 +6,7 @@
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
 [![XGBoost](https://img.shields.io/badge/XGBoost-EB6420?style=for-the-badge&logo=xgboost&logoColor=white)](https://xgboost.readthedocs.io/)
-[![Render](https://img.shields.io/badge/Deployed_on-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com/)
+[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)](LICENSE)
 
 <p align="center">
@@ -14,9 +14,9 @@
 </p>
 
 <p align="center">
-  🌐 <b>Live demo:</b> <a href="https://emotional-intelligence-system.onrender.com">emotional-intelligence-system.onrender.com</a>
+  🌐 <b>Live demo:</b> <a href="https://emotional-intelligence-system-sigma.vercel.app">emotional-intelligence-system-sigma.vercel.app</a>
   <br />
-  <sub>Hosted on Render's free tier, so the first visit after a quiet period can take about a minute to wake up.</sub>
+  <sub>Hosted on Vercel: static page on the edge, the model runs as a serverless function.</sub>
 </p>
 
 [Key Features](#-key-features) • [System Architecture](#-system-architecture) • [Machine Learning Pipeline](#-machine-learning-pipeline) • [Decision Engine](#-action-decision-engine) • [Quick Start](#-quick-start-guide) • [API Reference](#-api-reference)
@@ -85,19 +85,21 @@ People rarely describe how they feel in a single clean sentence. A journal entry
 
 ```
 Emotional_Intelligence_System/
-├── app.py                 # Standard-library HTTP server + JSON API
+├── app.py                 # Standard-library HTTP server + JSON API for local use
+├── api/
+│   └── index.py           # The same API as a Vercel serverless function
 ├── emotion_model.py       # HybridNaiveBayes, EmotionModel and the decision engine
-├── templates/
-│   └── index.html         # Check-in, insights and "how it works" pages
-├── static/
-│   ├── css/styles.css     # Responsive, accessible styles
-│   └── js/app.js          # Browser interactions and local check-in history
+├── public/
+│   ├── index.html         # Landing page, guided check-in, patterns and model sections
+│   └── static/
+│       ├── css/styles.css # Two-colour, responsive, accessible styles
+│       └── js/app.js      # Browser interactions and local check-in history
 ├── train_data.csv         # 1,200 labelled reflections used to train the web model
 ├── test_data.csv          # 120 unlabelled inputs for batch inference
 ├── predictions.csv        # Example batch predictions from the research model
 ├── Model.ipynb            # TF-IDF + XGBoost experiments and analysis
 ├── Edge.md                # Edge / mobile deployment plan and trade-offs
-├── render.yaml            # One-file Render deployment
+├── vercel.json            # Vercel routing, headers and function files
 ├── requirements.txt       # (no packages: standard library only)
 └── LICENSE                # Apache-2.0
 ```
@@ -191,8 +193,18 @@ pip install jupyter scikit-learn xgboost pandas
 jupyter notebook Model.ipynb
 ```
 
-### ☁️ Deploy on Render
-The repository includes [`render.yaml`](render.yaml). Create a new **Web Service** from the repo and Render will run `python app.py`, binding to the `PORT` it provides. No environment variables are required.
+### ☁️ Deploy on Vercel
+The repository is ready for Vercel with no build step and no environment variables:
+
+```bash
+npm i -g vercel
+vercel --prod
+```
+
+- [`public/`](public) is served as static files (the landing page and `/static/...`).
+- [`api/index.py`](api/index.py) is a Python serverless function. [`vercel.json`](vercel.json) routes `GET /api/overview` and `POST /api/analyze` to it and bundles `emotion_model.py` and `train_data.csv`.
+- The model trains from the CSV when the function starts (about 0.2 s) and is reused while it stays warm. Journal text is never logged or stored.
+- Connecting the GitHub repository to a Vercel project deploys every push to `main` automatically.
 
 ---
 
@@ -257,7 +269,7 @@ Errors return `400` with `{ "error": "..." }` (empty text, text over 5,000 chara
 | **Backend** | Python standard library (`http.server`, `json`, `csv`, `urllib`) |
 | **Machine Learning** | Custom hybrid Naive Bayes (text + categorical + Gaussian); research notebook with scikit-learn, TF-IDF and XGBoost |
 | **Frontend** | Semantic HTML, responsive CSS, vanilla JavaScript, `localStorage` for private history |
-| **Deployment** | Render (free web service) via `render.yaml` |
+| **Deployment** | Vercel (static files + Python serverless function) via `vercel.json` |
 
 ---
 

@@ -11,8 +11,10 @@ from emotion_model import EmotionModel
 
 
 BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
-TEMPLATE_DIR = BASE_DIR / "templates"
+# the same files are served by this local server and by Vercel (which serves /public as static files)
+PUBLIC_DIR = BASE_DIR / "public"
+STATIC_DIR = PUBLIC_DIR / "static"
+TEMPLATE_DIR = PUBLIC_DIR
 MODEL = EmotionModel(BASE_DIR / "train_data.csv")
 
 

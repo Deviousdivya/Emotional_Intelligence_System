@@ -1,2 +1,7 @@
 __pycache__/
 *.py[cod]
+.vercel
+.env*
+
+.vercel
+.env*
