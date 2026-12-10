@@ -210,6 +210,13 @@ vercel --prod
 
 ## 🔌 API Reference
 
+### `GET /api/health`
+A cheap liveness check, useful for uptime monitors. It does not run the model.
+
+```json
+{ "status": "ok", "training_samples": 1200 }
+```
+
 ### `GET /api/overview`
 Returns what the model was trained on.
 
@@ -281,7 +288,14 @@ This is a **reflective tool, not a clinical assessment**. It is not a diagnostic
 
 ## 🤝 Contributing
 
-Contributions are welcome! To contribute:
+Contributions are welcome! Run the tests before opening a pull request. There is nothing to install, because the
+project only uses the Python standard library:
+
+```bash
+python -m unittest discover -s tests -t . -v
+```
+
+The same command runs on every push and pull request through GitHub Actions. To contribute:
 
 1. **Fork** the repository.
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
