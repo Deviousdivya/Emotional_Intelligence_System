@@ -2,6 +2,7 @@
 
 vercel.json routes both API paths here:
   GET  /api/overview  -> training-set summary
+  GET  /api/health    -> liveness check
   POST /api/analyze   -> emotional state, intensity and a suggested next step
 
 The model is trained from train_data.csv when the function starts (about 0.2 s), then reused for every request
@@ -34,6 +35,9 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.split("?", 1)[0].rstrip("/").endswith("/health"):
+            self._send_json(200, {"status": "ok", "training_samples": MODEL.state_model.total_rows})
+            return
         self._send_json(
             200,
             {

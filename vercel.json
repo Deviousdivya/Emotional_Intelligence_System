@@ -6,6 +6,7 @@
     }
   },
   "rewrites": [
+    { "source": "/api/health", "destination": "/api/index" },
     { "source": "/api/overview", "destination": "/api/index" },
     { "source": "/api/analyze", "destination": "/api/index" }
   ],

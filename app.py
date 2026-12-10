@@ -39,6 +39,10 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         route = urllib.parse.urlsplit(self.path).path
+        if route == "/api/health":
+            self._send_json(200, {"status": "ok", "training_samples": MODEL.state_model.total_rows})
+            return
+
         if route == "/api/overview":
             self._send_json(
                 200,
