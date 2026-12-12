@@ -1,0 +1,63 @@
+"""Tests for the Vercel serverless handler (api/index.py), served on an ephemeral local port."""
+
+import json
+from http.server import ThreadingHTTPServer
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+from api import index
+
+
+class VercelHandlerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), index.handler)
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def call(self, path, body=None, raw=None):
+        data = raw if raw is not None else (None if body is None else json.dumps(body).encode())
+        req = urllib.request.Request(self.base + path, data=data, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req) as response:
+                return response.status, dict(response.headers), json.load(response)
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, dict(error.headers), json.load(error)
+
+    def test_health(self):
+        status, _, body = self.call("/api/health")
+        self.assertEqual((status, body["status"]), (200, "ok"))
+
+    def test_overview(self):
+        status, _, body = self.call("/api/overview")
+        self.assertEqual(status, 200)
+        self.assertIn("states", body)
+
+    def test_analyze_ok_and_not_cached(self):
+        status, headers, body = self.call("/api/analyze", {"journal_text": "a quiet, steady morning"})
+        self.assertEqual(status, 200)
+        self.assertIn("predicted_state", body)
+        self.assertEqual(headers["Cache-Control"], "no-store")
+
+    def test_analyze_rejects_bad_json(self):
+        status, _, body = self.call("/api/analyze", raw=b"{nope")
+        self.assertEqual(status, 400)
+        self.assertIn("error", body)
+
+    def test_analyze_rejects_empty_text(self):
+        self.assertEqual(self.call("/api/analyze", {"journal_text": " "})[0], 400)
+
+    def test_analyze_rejects_non_object(self):
+        self.assertEqual(self.call("/api/analyze", [1, 2])[0], 400)
+
+
+if __name__ == "__main__":
+    unittest.main()
