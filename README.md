@@ -217,6 +217,17 @@ A cheap liveness check, useful for uptime monitors. It does not run the model.
 { "status": "ok", "training_samples": 1200 }
 ```
 
+### `POST /api/explain`
+Same body as `/api/analyze`. Returns the predicted state and the words that supported it most.
+
+```json
+{ "predicted_state": "overwhelmed", "supporting_words": [{ "word": "cope", "weight": 1.21 }] }
+```
+
+### `POST /api/batch`
+Analyses up to 25 check-ins: `{ "entries": [ { "journal_text": "..." }, ... ] }`. Returns `{ "results": [...] }` in the
+same order; an invalid entry becomes `{ "error": "..." }` in its slot instead of failing the batch.
+
 ### `GET /api/overview`
 Returns what the model was trained on.
 
@@ -268,6 +279,18 @@ Analyses one check-in. Only `journal_text` is required; every other field has a 
 Errors return `400` with `{ "error": "..." }` (empty text, text over 5,000 characters, unreadable body).
 
 ---
+
+## 🧰 Tools
+
+```bash
+python evaluate.py                     # 5-fold cross-validated accuracy on train_data.csv
+python cli.py "text" --sleep 5 --explain   # analyse from the terminal
+docker build -t still . && docker run -p 8001:8001 still
+```
+
+Measured with `evaluate.py`: emotional state is predicted with about 60% accuracy (chance is about 17%), while
+intensity is only about 25% (chance is 20%), so treat intensity as a rough hint. The local server limits POSTs to 60
+a minute per client; set `RATE_LIMIT` to change that, or `0` to turn it off.
 
 ## 🛠️ Technology Stack
 
