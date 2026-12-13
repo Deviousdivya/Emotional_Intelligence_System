@@ -300,3 +300,27 @@ class EmotionModel:
                 )
             },
         }
+
+    MAX_BATCH = 25
+
+    def analyze_many(self, payloads):
+        """Analyse several check-ins at once. One bad entry does not fail the rest.
+
+        Returns a list the same length as `payloads`; each item is either the usual analyze() result or
+        {"error": "..."} for an entry that failed validation.
+        """
+        if not isinstance(payloads, list):
+            raise ValueError("Send a list of check-ins.")
+        if not payloads:
+            raise ValueError("Send at least one check-in.")
+        if len(payloads) > self.MAX_BATCH:
+            raise ValueError(f"Send at most {self.MAX_BATCH} check-ins at a time.")
+        results = []
+        for payload in payloads:
+            try:
+                if not isinstance(payload, dict):
+                    raise ValueError("The check-in details are incomplete.")
+                results.append(self.analyze(payload))
+            except ValueError as error:
+                results.append({"error": str(error)})
+        return results

@@ -173,3 +173,25 @@ class ExplainTests(unittest.TestCase):
     def test_explain_validates_input_like_analyze(self):
         with self.assertRaises(ValueError):
             MODEL.explain({"journal_text": ""})
+
+
+class BatchTests(unittest.TestCase):
+    def test_results_line_up_with_inputs_and_bad_entries_do_not_fail_the_rest(self):
+        results = MODEL.analyze_many([{"journal_text": "calm and steady"}, {"journal_text": ""}, "nope", {"journal_text": "so tired"}])
+        self.assertEqual(len(results), 4)
+        self.assertIn("predicted_state", results[0])
+        self.assertIn("error", results[1])
+        self.assertIn("error", results[2])
+        self.assertIn("predicted_state", results[3])
+
+    def test_batch_matches_single_analysis(self):
+        payload = {"journal_text": "I feel focused today", "energy_level": 4}
+        self.assertEqual(MODEL.analyze_many([payload])[0], MODEL.analyze(payload))
+
+    def test_batch_size_limits(self):
+        with self.assertRaises(ValueError):
+            MODEL.analyze_many([])
+        with self.assertRaises(ValueError):
+            MODEL.analyze_many([{"journal_text": "x"}] * (EmotionModel.MAX_BATCH + 1))
+        with self.assertRaises(ValueError):
+            MODEL.analyze_many({"journal_text": "x"})
