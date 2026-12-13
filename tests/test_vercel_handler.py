@@ -58,6 +58,24 @@ class VercelHandlerTests(unittest.TestCase):
     def test_analyze_rejects_non_object(self):
         self.assertEqual(self.call("/api/analyze", [1, 2])[0], 400)
 
+    def test_explain_returns_supporting_words(self):
+        status, *rest = self.call("/api/explain", {"journal_text": "I feel completely overwhelmed by work"})
+        body = rest[-1]
+        self.assertEqual(status, 200)
+        self.assertIn("predicted_state", body)
+        self.assertIsInstance(body["supporting_words"], list)
+
+    def test_batch_isolates_bad_entries(self):
+        status, *rest = self.call("/api/batch", {"entries": [{"journal_text": "calm"}, {"journal_text": ""}]})
+        body = rest[-1]
+        self.assertEqual(status, 200)
+        self.assertIn("predicted_state", body["results"][0])
+        self.assertIn("error", body["results"][1])
+
+    def test_batch_requires_a_list(self):
+        status, *_ = self.call("/api/batch", {"entries": "nope"})
+        self.assertEqual(status, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

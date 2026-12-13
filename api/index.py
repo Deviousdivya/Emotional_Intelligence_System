@@ -4,6 +4,8 @@ vercel.json routes both API paths here:
   GET  /api/overview  -> training-set summary
   GET  /api/health    -> liveness check
   POST /api/analyze   -> emotional state, intensity and a suggested next step
+  POST /api/explain   -> the words that supported the predicted state
+  POST /api/batch     -> up to 25 check-ins at once ({"entries": [...]})
 
 The model is trained from train_data.csv when the function starts (about 0.2 s), then reused for every request
 while the function stays warm. The standard library is the only dependency. Journal text is never logged or stored.
@@ -56,7 +58,13 @@ class handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(payload, dict):
                 raise ValueError("The check-in details are incomplete.")
-            self._send_json(200, MODEL.analyze(payload))
+            route = self.path.split("?", 1)[0].rstrip("/")
+            if route.endswith("/explain"):
+                self._send_json(200, MODEL.explain(payload))
+            elif route.endswith("/batch"):
+                self._send_json(200, {"results": MODEL.analyze_many(payload.get("entries"))})
+            else:
+                self._send_json(200, MODEL.analyze(payload))
         except (UnicodeDecodeError, json.JSONDecodeError):
             self._send_json(400, {"error": "The check-in could not be read. Please try again."})
         except ValueError as error:

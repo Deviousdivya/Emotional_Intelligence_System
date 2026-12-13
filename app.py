@@ -78,7 +78,8 @@ class AppHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"error": "Not found"})
 
     def do_POST(self):
-        if urllib.parse.urlsplit(self.path).path != "/api/analyze":
+        route = urllib.parse.urlsplit(self.path).path
+        if route not in ("/api/analyze", "/api/explain", "/api/batch"):
             self._send_json(404, {"error": "Not found"})
             return
         try:
@@ -88,7 +89,12 @@ class AppHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(payload, dict):
                 raise ValueError("The check-in details are incomplete.")
-            result = MODEL.analyze(payload)
+            if route == "/api/explain":
+                result = MODEL.explain(payload)
+            elif route == "/api/batch":
+                result = {"results": MODEL.analyze_many(payload.get("entries"))}
+            else:
+                result = MODEL.analyze(payload)
             self._send_json(200, result)
         except (UnicodeDecodeError, json.JSONDecodeError):
             self._send_json(400, {"error": "The check-in could not be read. Please try again."})

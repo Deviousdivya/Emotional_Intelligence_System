@@ -8,7 +8,9 @@
   "rewrites": [
     { "source": "/api/health", "destination": "/api/index" },
     { "source": "/api/overview", "destination": "/api/index" },
-    { "source": "/api/analyze", "destination": "/api/index" }
+    { "source": "/api/analyze", "destination": "/api/index" },
+    { "source": "/api/explain", "destination": "/api/index" },
+    { "source": "/api/batch", "destination": "/api/index" }
   ],
   "headers": [
     {
