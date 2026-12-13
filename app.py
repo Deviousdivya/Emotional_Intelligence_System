@@ -8,6 +8,7 @@ from pathlib import Path
 import urllib.parse
 
 from emotion_model import EmotionModel
+from ratelimit import RateLimiter
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -16,6 +17,8 @@ PUBLIC_DIR = BASE_DIR / "public"
 STATIC_DIR = PUBLIC_DIR / "static"
 TEMPLATE_DIR = PUBLIC_DIR
 MODEL = EmotionModel(BASE_DIR / "train_data.csv")
+# POST requests per client per minute; set RATE_LIMIT=0 to turn limiting off
+LIMITER = RateLimiter(limit=int(os.environ.get("RATE_LIMIT", "60")))
 
 
 def json_bytes(value):
@@ -81,6 +84,9 @@ class AppHandler(BaseHTTPRequestHandler):
         route = urllib.parse.urlsplit(self.path).path
         if route not in ("/api/analyze", "/api/explain", "/api/batch"):
             self._send_json(404, {"error": "Not found"})
+            return
+        if not LIMITER.allow(self.client_address[0]):
+            self._send_json(429, {"error": "Too many check-ins. Please wait a minute and try again."})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))

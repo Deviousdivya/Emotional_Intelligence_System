@@ -86,3 +86,32 @@ class ServerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RateLimitTests(unittest.TestCase):
+    def test_posts_are_limited_per_client(self):
+        from ratelimit import RateLimiter
+
+        original = app.LIMITER
+        app.LIMITER = RateLimiter(limit=2, window=60)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), app.AppHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            codes = []
+            for _ in range(3):
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{server.server_address[1]}/api/analyze",
+                    data=json.dumps({"journal_text": "calm"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                )
+                try:
+                    with urllib.request.urlopen(req) as response:
+                        codes.append(response.status)
+                except urllib.error.HTTPError as error:
+                    with error:
+                        codes.append(error.code)
+            self.assertEqual(codes, [200, 200, 429])
+        finally:
+            server.shutdown()
+            server.server_close()
+            app.LIMITER = original
