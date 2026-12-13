@@ -140,3 +140,36 @@ class AnalyzeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExplainTests(unittest.TestCase):
+    ROWS = [{"journal_text": "sunshine garden calm", "emotional_state": "calm"}] * 6 + [
+        {"journal_text": "deadline panic hurry", "emotional_state": "stressed"}
+    ] * 6
+
+    def test_words_that_favour_the_label_rank_first(self):
+        model = HybridNaiveBayes(self.ROWS, "emotional_state")
+        words = model.explain_words("sunshine and a deadline", "calm")
+        self.assertEqual(words[0][0], "sunshine")
+        self.assertGreater(words[0][1], 0)
+        self.assertLess(dict(words)["deadline"], 0)
+
+    def test_unseen_words_are_skipped_and_top_is_respected(self):
+        model = HybridNaiveBayes(self.ROWS, "emotional_state")
+        words = model.explain_words("zzzz sunshine garden calm", "calm", top=2)
+        self.assertEqual(len(words), 2)
+        self.assertNotIn("zzzz", dict(words))
+
+    def test_unknown_label_is_rejected(self):
+        with self.assertRaises(ValueError):
+            HybridNaiveBayes(self.ROWS, "emotional_state").explain_words("x", "nope")
+
+    def test_explain_only_returns_supporting_words(self):
+        result = MODEL.explain({"journal_text": "I feel overwhelmed and cannot cope with everything"})
+        self.assertIn(result["predicted_state"], MODEL.state_model.classes)
+        self.assertTrue(all(item["weight"] > 0 for item in result["supporting_words"]))
+        self.assertLessEqual(len(result["supporting_words"]), 5)
+
+    def test_explain_validates_input_like_analyze(self):
+        with self.assertRaises(ValueError):
+            MODEL.explain({"journal_text": ""})

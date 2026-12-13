@@ -150,6 +150,30 @@ class HybridNaiveBayes:
         label = max(probabilities, key=probabilities.get)
         return label, probabilities
 
+    def explain_words(self, text, label, top=5):
+        """Words in `text` that pushed the prediction toward `label` the most, relative to the other classes.
+
+        Each word's evidence is its log-likelihood under `label` minus its average log-likelihood under the other
+        classes. Positive means the word favours `label`. Words never seen in training are skipped.
+        """
+        if label not in self.classes:
+            raise ValueError(f"unknown label: {label}")
+        vocab_size = max(1, len(self.vocabulary) + 1)
+
+        def log_probability(cls, token):
+            denominator = self.text_totals[cls] + self.alpha * vocab_size
+            return math.log((self.text_counts[cls][token] + self.alpha) / denominator)
+
+        others = [cls for cls in self.classes if cls != label]
+        evidence = []
+        for token in sorted(set(tokenize(text))):
+            if token not in self.vocabulary:
+                continue
+            baseline = sum(log_probability(cls, token) for cls in others) / len(others) if others else 0.0
+            evidence.append((token, round(log_probability(label, token) - baseline, 4)))
+        evidence.sort(key=lambda pair: (-pair[1], pair[0]))
+        return evidence[:top]
+
 
 class EmotionModel:
     def __init__(self, csv_path):
@@ -221,6 +245,19 @@ class EmotionModel:
         if time_of_day == "night":
             return "sound_therapy", "tonight"
         return "light_planning", "later_today"
+
+    def explain(self, payload, top=5):
+        """Which words in the journal text most supported the predicted emotional state."""
+        row = self._prepare_input(payload)
+        state, _ = self.state_model.predict(row)
+        return {
+            "predicted_state": state,
+            "supporting_words": [
+                {"word": word, "weight": weight}
+                for word, weight in self.state_model.explain_words(row["journal_text"], state, top)
+                if weight > 0
+            ],
+        }
 
     def analyze(self, payload):
         row = self._prepare_input(payload)
