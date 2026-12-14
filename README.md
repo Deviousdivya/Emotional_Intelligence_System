@@ -228,6 +228,11 @@ Same body as `/api/analyze`. Returns the predicted state and the words that supp
 Analyses up to 25 check-ins: `{ "entries": [ { "journal_text": "..." }, ... ] }`. Returns `{ "results": [...] }` in the
 same order; an invalid entry becomes `{ "error": "..." }` in its slot instead of failing the batch.
 
+### `POST /api/trends`
+Body `{ "entries": [ ... ] }` (up to 60 check-ins, oldest first). Analyses each one and summarises the run: dominant
+state and share, average intensity, a rising/falling/steady trend, the current high-intensity streak and how many
+results were uncertain. Nothing is stored; the caller keeps the history.
+
 ### `GET /api/overview`
 Returns what the model was trained on.
 
@@ -291,6 +296,13 @@ docker build -t still . && docker run -p 8001:8001 still
 Measured with `evaluate.py`: emotional state is predicted with about 60% accuracy (chance is about 17%), while
 intensity is only about 25% (chance is 20%), so treat intensity as a rough hint. The local server limits POSTs to 60
 a minute per client; set `RATE_LIMIT` to change that, or `0` to turn it off.
+
+### More tools and settings
+- `python evaluate.py --matrix` also prints a confusion matrix and a Brier score for the probabilities.
+- `python model_io.py save model.json` saves a trained model as plain JSON (no pickle); `model_io.load` reads it back.
+- `openapi.json` describes every route; a test keeps it in step with the code.
+- Every response carries an `X-Request-Id` header (a well-formed incoming one is kept) for tracing without logging text.
+- CORS is off by default. Set `ALLOWED_ORIGINS=https://app.example,https://other.example` to allow those origins.
 
 ## 🛠️ Technology Stack
 
