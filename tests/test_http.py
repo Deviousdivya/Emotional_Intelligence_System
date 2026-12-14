@@ -124,3 +124,46 @@ class RateLimitTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             app.LIMITER = original
+
+
+class HeaderTests(ServerTests):
+    """Reuses the server from ServerTests (and so also re-runs its tests; they are cheap)."""
+
+    def raw(self, path, headers=None, method="GET"):
+        req = urllib.request.Request(self.base + path, headers=headers or {}, method=method)
+        try:
+            with urllib.request.urlopen(req) as response:
+                return response.status, response.headers
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, error.headers
+
+    def test_every_response_has_a_request_id(self):
+        _, headers = self.raw("/api/health")
+        self.assertRegex(headers["X-Request-Id"], r"^[0-9a-f]{32}$")
+
+    def test_a_good_incoming_request_id_is_kept(self):
+        _, headers = self.raw("/api/health", {"X-Request-Id": "trace-abc-12345"})
+        self.assertEqual(headers["X-Request-Id"], "trace-abc-12345")
+
+    def test_no_cors_headers_by_default(self):
+        _, headers = self.raw("/api/health", {"Origin": "https://a.example"})
+        self.assertIsNone(headers["Access-Control-Allow-Origin"])
+
+    def test_preflight_is_refused_when_cors_is_off(self):
+        status, _ = self.raw("/api/analyze", {"Origin": "https://a.example"}, method="OPTIONS")
+        self.assertEqual(status, 403)
+
+    def test_allowed_origin_gets_cors_headers_and_a_preflight(self):
+        original = app.ALLOWED_ORIGINS
+        app.ALLOWED_ORIGINS = "https://a.example"
+        try:
+            _, headers = self.raw("/api/health", {"Origin": "https://a.example"})
+            self.assertEqual(headers["Access-Control-Allow-Origin"], "https://a.example")
+            status, headers = self.raw("/api/analyze", {"Origin": "https://a.example"}, method="OPTIONS")
+            self.assertEqual(status, 204)
+            self.assertIn("POST", headers["Access-Control-Allow-Methods"])
+            _, headers = self.raw("/api/health", {"Origin": "https://evil.example"})
+            self.assertIsNone(headers["Access-Control-Allow-Origin"])
+        finally:
+            app.ALLOWED_ORIGINS = original

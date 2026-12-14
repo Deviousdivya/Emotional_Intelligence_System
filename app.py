@@ -8,6 +8,7 @@ from pathlib import Path
 import urllib.parse
 
 from emotion_model import EmotionModel
+from http_utils import CORS_PREFLIGHT, cors_headers, request_id
 from ratelimit import RateLimiter
 
 
@@ -18,6 +19,7 @@ STATIC_DIR = PUBLIC_DIR / "static"
 TEMPLATE_DIR = PUBLIC_DIR
 MODEL = EmotionModel(BASE_DIR / "train_data.csv")
 # POST requests per client per minute; set RATE_LIMIT=0 to turn limiting off
+ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "")  # comma-separated; empty = no cross-origin access
 LIMITER = RateLimiter(limit=int(os.environ.get("RATE_LIMIT", "60")))
 
 
@@ -30,6 +32,9 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def _send(self, status, content, content_type):
         self.send_response(status)
+        self.send_header("X-Request-Id", request_id(self.headers.get("X-Request-Id")))
+        for name, value in cors_headers(self.headers.get("Origin"), ALLOWED_ORIGINS).items():
+            self.send_header(name, value)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -39,6 +44,15 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def _send_json(self, status, value):
         self._send(status, json_bytes(value), "application/json; charset=utf-8")
+
+    def do_OPTIONS(self):
+        # CORS preflight: answer only for allowed origins; otherwise there is nothing to grant
+        allowed = cors_headers(self.headers.get("Origin"), ALLOWED_ORIGINS)
+        self.send_response(204 if allowed else 403)
+        for name, value in {**allowed, **(CORS_PREFLIGHT if allowed else {})}.items():
+            self.send_header(name, value)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         route = urllib.parse.urlsplit(self.path).path
