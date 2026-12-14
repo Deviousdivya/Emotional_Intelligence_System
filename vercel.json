@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/index.py": {
-      "includeFiles": "{emotion_model.py,train_data.csv}"
+      "includeFiles": "{emotion_model.py,trends.py,train_data.csv}"
     }
   },
   "rewrites": [
@@ -10,7 +10,8 @@
     { "source": "/api/overview", "destination": "/api/index" },
     { "source": "/api/analyze", "destination": "/api/index" },
     { "source": "/api/explain", "destination": "/api/index" },
-    { "source": "/api/batch", "destination": "/api/index" }
+    { "source": "/api/batch", "destination": "/api/index" },
+    { "source": "/api/trends", "destination": "/api/index" }
   ],
   "headers": [
     {

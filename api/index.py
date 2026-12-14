@@ -6,6 +6,7 @@ vercel.json routes both API paths here:
   POST /api/analyze   -> emotional state, intensity and a suggested next step
   POST /api/explain   -> the words that supported the predicted state
   POST /api/batch     -> up to 25 check-ins at once ({"entries": [...]})
+  POST /api/trends    -> summary of a run of check-ins, oldest first ({"entries": [...]})
 
 The model is trained from train_data.csv when the function starts (about 0.2 s), then reused for every request
 while the function stays warm. The standard library is the only dependency. Journal text is never logged or stored.
@@ -61,6 +62,8 @@ class handler(BaseHTTPRequestHandler):
             route = self.path.split("?", 1)[0].rstrip("/")
             if route.endswith("/explain"):
                 self._send_json(200, MODEL.explain(payload))
+            elif route.endswith("/trends"):
+                self._send_json(200, MODEL.trends(payload.get("entries")))
             elif route.endswith("/batch"):
                 self._send_json(200, {"results": MODEL.analyze_many(payload.get("entries"))})
             else:

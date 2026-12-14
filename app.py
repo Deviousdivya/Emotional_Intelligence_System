@@ -82,7 +82,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         route = urllib.parse.urlsplit(self.path).path
-        if route not in ("/api/analyze", "/api/explain", "/api/batch"):
+        if route not in ("/api/analyze", "/api/explain", "/api/batch", "/api/trends"):
             self._send_json(404, {"error": "Not found"})
             return
         if not LIMITER.allow(self.client_address[0]):
@@ -97,6 +97,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 raise ValueError("The check-in details are incomplete.")
             if route == "/api/explain":
                 result = MODEL.explain(payload)
+            elif route == "/api/trends":
+                result = MODEL.trends(payload.get("entries"))
             elif route == "/api/batch":
                 result = {"results": MODEL.analyze_many(payload.get("entries"))}
             else:

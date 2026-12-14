@@ -83,6 +83,15 @@ class ServerTests(unittest.TestCase):
         status, *_ = self.request("/api/batch", {"entries": "nope"})
         self.assertEqual(status, 400)
 
+    def test_trends_summarises_entries(self):
+        status, *rest = self.request("/api/trends", {"entries": [{"journal_text": "calm"}, {"journal_text": "stressed out"}]})
+        self.assertEqual(status, 200)
+        self.assertEqual(rest[-1]["check_ins"], 2)
+
+    def test_trends_rejects_a_bad_entry(self):
+        status, *_ = self.request("/api/trends", {"entries": [{"journal_text": ""}]})
+        self.assertEqual(status, 400)
+
 
 if __name__ == "__main__":
     unittest.main()
