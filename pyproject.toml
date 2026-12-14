@@ -1,0 +1,14 @@
+[project]
+name = "emotional-intelligence-system"
+version = "1.0.0"
+description = "Dependency-free hybrid Naive Bayes model that reads a journal check-in and suggests a gentle next step."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+still-analyze = "cli:main"
+still-evaluate = "evaluate:main"
+
+[tool.setuptools]
+py-modules = ["emotion_model", "ratelimit", "http_utils", "trends", "model_io", "evaluate", "cli", "app"]
