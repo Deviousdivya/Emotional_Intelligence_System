@@ -14,6 +14,7 @@ while the function stays warm. The standard library is the only dependency. Jour
 
 from http.server import BaseHTTPRequestHandler
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -21,9 +22,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from emotion_model import EmotionModel  # noqa: E402
+from http_utils import CORS_PREFLIGHT, cors_headers, request_id  # noqa: E402
 
 MODEL = EmotionModel(ROOT / "train_data.csv")
 MAX_BODY = 128_000
+ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "")  # comma-separated; empty = no cross-origin access
 
 
 class handler(BaseHTTPRequestHandler):
@@ -34,8 +37,19 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Request-Id", request_id(self.headers.get("X-Request-Id")))
+        for name, value in cors_headers(self.headers.get("Origin"), ALLOWED_ORIGINS).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        allowed = cors_headers(self.headers.get("Origin"), ALLOWED_ORIGINS)
+        self.send_response(204 if allowed else 403)
+        for name, value in {**allowed, **(CORS_PREFLIGHT if allowed else {})}.items():
+            self.send_header(name, value)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         if self.path.split("?", 1)[0].rstrip("/").endswith("/health"):

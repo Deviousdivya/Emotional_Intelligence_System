@@ -85,6 +85,23 @@ class VercelHandlerTests(unittest.TestCase):
         status, *_ = self.call("/api/trends", {"entries": [{"journal_text": ""}]})
         self.assertEqual(status, 400)
 
+    def test_request_id_header_and_cors_off_by_default(self):
+        req = urllib.request.Request(self.base + "/api/health", headers={"Origin": "https://a.example", "X-Request-Id": "trace-abc-12345"})
+        with urllib.request.urlopen(req) as response:
+            self.assertEqual(response.headers["X-Request-Id"], "trace-abc-12345")
+            self.assertIsNone(response.headers["Access-Control-Allow-Origin"])
+
+    def test_cors_for_an_allowed_origin(self):
+        original = index.ALLOWED_ORIGINS
+        index.ALLOWED_ORIGINS = "https://a.example"
+        try:
+            req = urllib.request.Request(self.base + "/api/analyze", headers={"Origin": "https://a.example"}, method="OPTIONS")
+            with urllib.request.urlopen(req) as response:
+                self.assertEqual(response.status, 204)
+                self.assertEqual(response.headers["Access-Control-Allow-Origin"], "https://a.example")
+        finally:
+            index.ALLOWED_ORIGINS = original
+
 
 if __name__ == "__main__":
     unittest.main()

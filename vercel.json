@@ -2,7 +2,7 @@
   "version": 2,
   "functions": {
     "api/index.py": {
-      "includeFiles": "{emotion_model.py,trends.py,train_data.csv}"
+      "includeFiles": "{emotion_model.py,trends.py,http_utils.py,train_data.csv}"
     }
   },
   "rewrites": [
