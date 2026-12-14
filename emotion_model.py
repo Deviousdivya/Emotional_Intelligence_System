@@ -324,3 +324,13 @@ class EmotionModel:
             except ValueError as error:
                 results.append({"error": str(error)})
         return results
+
+    def trends(self, payloads):
+        """Analyse a run of check-ins (oldest first) and summarise how things are moving."""
+        from trends import summarize
+
+        results = self.analyze_many(payloads)
+        failed = [i for i, r in enumerate(results) if "error" in r]
+        if failed:
+            raise ValueError(f"Check-in {failed[0] + 1} could not be read: {results[failed[0]]['error']}")
+        return summarize(results)
