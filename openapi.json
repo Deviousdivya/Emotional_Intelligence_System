@@ -1,0 +1,284 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Emotional Intelligence System API",
+    "version": "1.0.0",
+    "description": "Journal text and context in; emotional state, intensity and a gentle next step out. Nothing is stored."
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Liveness check",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/overview": {
+      "get": {
+        "summary": "What the model was trained on",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/analyze": {
+      "post": {
+        "summary": "Analyse one check-in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input could not be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (local server)"
+          }
+        }
+      }
+    },
+    "/api/explain": {
+      "post": {
+        "summary": "Words that supported the predicted state",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input could not be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (local server)"
+          }
+        }
+      }
+    },
+    "/api/batch": {
+      "post": {
+        "summary": "Analyse up to 25 check-ins",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entries"
+                ],
+                "properties": {
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/CheckIn"
+                    },
+                    "minItems": 1,
+                    "maxItems": 25
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input could not be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (local server)"
+          }
+        }
+      }
+    },
+    "/api/trends": {
+      "post": {
+        "summary": "Summarise a run of check-ins, oldest first",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entries"
+                ],
+                "properties": {
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/CheckIn"
+                    },
+                    "minItems": 1,
+                    "maxItems": 60
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input could not be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (local server)"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CheckIn": {
+        "type": "object",
+        "required": [
+          "journal_text"
+        ],
+        "properties": {
+          "journal_text": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "sleep_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24,
+            "default": 7
+          },
+          "energy_level": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "default": 3
+          },
+          "stress_level": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "default": 3
+          },
+          "duration_min": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 240,
+            "default": 10
+          },
+          "ambience_type": {
+            "type": "string",
+            "default": "none"
+          },
+          "time_of_day": {
+            "type": "string",
+            "default": "afternoon"
+          },
+          "previous_day_mood": {
+            "type": "string",
+            "default": "unknown"
+          },
+          "face_emotion_hint": {
+            "type": "string",
+            "default": "unknown"
+          },
+          "reflection_quality": {
+            "type": "string",
+            "default": "clear"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
