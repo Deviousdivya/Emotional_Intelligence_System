@@ -39,9 +39,32 @@ def cross_validate(rows, target, folds=5):
     return correct / len(labelled), recall
 
 
+def confusion_and_brier(rows, target, folds=5):
+    """Cross-validated confusion matrix and Brier score.
+
+    Returns (matrix, brier): matrix[truth][guess] is a count; brier is the mean squared error of the predicted
+    probabilities (0 is perfect; always guessing the uniform distribution scores (K-1)/K for K classes).
+    """
+    if folds < 2:
+        raise ValueError("folds must be at least 2")
+    labelled = [row for row in rows if str(row.get(target, "")).strip()]
+    matrix = {}
+    total = 0.0
+    for fold in range(folds):
+        model = HybridNaiveBayes([r for i, r in enumerate(labelled) if i % folds != fold], target)
+        for row in (r for i, r in enumerate(labelled) if i % folds == fold):
+            truth = str(row[target]).strip()
+            guess, probabilities = model.predict(row)
+            matrix.setdefault(truth, {}).setdefault(guess, 0)
+            matrix[truth][guess] += 1
+            total += sum((p - (1.0 if label == truth else 0.0)) ** 2 for label, p in probabilities.items())
+    return matrix, total / len(labelled)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--folds", type=int, default=5)
+    parser.add_argument("--matrix", action="store_true", help="also print the confusion matrix")
     parser.add_argument("--csv", default=str(Path(__file__).with_name("train_data.csv")))
     args = parser.parse_args()
     with open(args.csv, encoding="utf-8-sig", newline="") as handle:
@@ -51,6 +74,13 @@ def main():
         print(f"{target}: {accuracy:.1%} accuracy ({args.folds}-fold, {len(rows)} rows)")
         for label, value in recall.items():
             print(f"  {label:<12} recall {value:.1%}")
+        matrix, brier = confusion_and_brier(rows, target, args.folds)
+        print(f"  Brier score {brier:.3f}")
+        if args.matrix:
+            labels = sorted(matrix)
+            print("  confusion (rows = truth, columns = guess): " + " ".join(f"{l[:6]:>6}" for l in labels))
+            for truth in labels:
+                print(f"  {truth[:12]:<12} " + " ".join(f"{matrix[truth].get(g, 0):>6}" for g in labels))
 
 
 if __name__ == "__main__":

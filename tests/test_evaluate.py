@@ -28,3 +28,22 @@ class CrossValidateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+from evaluate import confusion_and_brier
+
+
+class ConfusionTests(unittest.TestCase):
+    def test_matrix_counts_every_row_once(self):
+        matrix, _ = confusion_and_brier(ROWS, "emotional_state", folds=4)
+        self.assertEqual(sum(sum(row.values()) for row in matrix.values()), len(ROWS))
+
+    def test_brier_score_beats_a_uniform_guess(self):
+        matrix, brier = confusion_and_brier(ROWS, "emotional_state", folds=4)
+        k = len(matrix)
+        self.assertLess(brier, (k - 1) / k)
+        self.assertGreater(brier, 0)
+
+    def test_bad_fold_count_is_rejected(self):
+        with self.assertRaises(ValueError):
+            confusion_and_brier(ROWS, "emotional_state", folds=1)
