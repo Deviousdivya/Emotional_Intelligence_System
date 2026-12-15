@@ -233,6 +233,10 @@ Body `{ "entries": [ ... ] }` (up to 60 check-ins, oldest first). Analyses each 
 state and share, average intensity, a rising/falling/steady trend, the current high-intensity streak and how many
 results were uncertain. Nothing is stored; the caller keeps the history.
 
+### `GET /api/catalog`
+Plain-language descriptions of every state, suggested step and timing the app can return, so a client can show a
+sentence instead of a code such as `box_breathing`.
+
 ### `GET /api/overview`
 Returns what the model was trained on.
 
@@ -298,6 +302,8 @@ intensity is only about 25% (chance is 20%), so treat intensity as a rough hint.
 a minute per client; set `RATE_LIMIT` to change that, or `0` to turn it off.
 
 ### More tools and settings
+- `python bench.py` reports training time (about 110 ms for 1,200 rows) and `analyze()` latency.
+- CI runs on Python 3.12 and 3.13 and prints cross-validated accuracy on every run. See `SECURITY.md` for what is and is not kept, and `CHANGELOG.md`.
 - `python evaluate.py --matrix` also prints a confusion matrix and a Brier score for the probabilities.
 - `python model_io.py save model.json` saves a trained model as plain JSON (no pickle); `model_io.load` reads it back.
 - `openapi.json` describes every route; a test keeps it in step with the code.
