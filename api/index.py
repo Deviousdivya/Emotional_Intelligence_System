@@ -3,6 +3,7 @@
 vercel.json routes both API paths here:
   GET  /api/overview  -> training-set summary
   GET  /api/health    -> liveness check
+  GET  /api/catalog   -> plain-language descriptions of every state, step and timing
   POST /api/analyze   -> emotional state, intensity and a suggested next step
   POST /api/explain   -> the words that supported the predicted state
   POST /api/batch     -> up to 25 check-ins at once ({"entries": [...]})
@@ -21,6 +22,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from catalog import ACTIONS, STATES, TIMINGS  # noqa: E402
 from emotion_model import EmotionModel  # noqa: E402
 from http_utils import CORS_PREFLIGHT, cors_headers, request_id  # noqa: E402
 
@@ -52,6 +54,9 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        if self.path.split("?", 1)[0].rstrip("/").endswith("/catalog"):
+            self._send_json(200, {"states": STATES, "actions": ACTIONS, "timings": TIMINGS})
+            return
         if self.path.split("?", 1)[0].rstrip("/").endswith("/health"):
             self._send_json(200, {"status": "ok", "training_samples": MODEL.state_model.total_rows})
             return

@@ -102,6 +102,12 @@ class VercelHandlerTests(unittest.TestCase):
         finally:
             index.ALLOWED_ORIGINS = original
 
+    def test_catalog_describes_every_state(self):
+        status, *rest = self.call("/api/catalog")
+        self.assertEqual(status, 200)
+        self.assertEqual(set(rest[-1]), {"states", "actions", "timings"})
+        self.assertIn("calm", rest[-1]["states"])
+
 
 if __name__ == "__main__":
     unittest.main()

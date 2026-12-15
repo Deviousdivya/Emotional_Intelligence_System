@@ -92,6 +92,12 @@ class ServerTests(unittest.TestCase):
         status, *_ = self.request("/api/trends", {"entries": [{"journal_text": ""}]})
         self.assertEqual(status, 400)
 
+    def test_catalog_describes_every_state(self):
+        status, *rest = self.request("/api/catalog")
+        self.assertEqual(status, 200)
+        self.assertEqual(set(rest[-1]), {"states", "actions", "timings"})
+        self.assertIn("calm", rest[-1]["states"])
+
 
 if __name__ == "__main__":
     unittest.main()

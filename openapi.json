@@ -211,6 +211,16 @@
           }
         }
       }
+    },
+    "/api/catalog": {
+      "get": {
+        "summary": "Plain-language descriptions of every state, suggested step and timing",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {

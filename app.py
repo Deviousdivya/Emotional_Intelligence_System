@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import urllib.parse
 
+from catalog import ACTIONS, STATES, TIMINGS
 from emotion_model import EmotionModel
 from http_utils import CORS_PREFLIGHT, cors_headers, request_id
 from ratelimit import RateLimiter
@@ -58,6 +59,10 @@ class AppHandler(BaseHTTPRequestHandler):
         route = urllib.parse.urlsplit(self.path).path
         if route == "/api/health":
             self._send_json(200, {"status": "ok", "training_samples": MODEL.state_model.total_rows})
+            return
+
+        if route == "/api/catalog":
+            self._send_json(200, {"states": STATES, "actions": ACTIONS, "timings": TIMINGS})
             return
 
         if route == "/api/overview":

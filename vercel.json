@@ -2,11 +2,12 @@
   "version": 2,
   "functions": {
     "api/index.py": {
-      "includeFiles": "{emotion_model.py,trends.py,http_utils.py,train_data.csv}"
+      "includeFiles": "{emotion_model.py,trends.py,http_utils.py,catalog.py,train_data.csv}"
     }
   },
   "rewrites": [
     { "source": "/api/health", "destination": "/api/index" },
+    { "source": "/api/catalog", "destination": "/api/index" },
     { "source": "/api/overview", "destination": "/api/index" },
     { "source": "/api/analyze", "destination": "/api/index" },
     { "source": "/api/explain", "destination": "/api/index" },
