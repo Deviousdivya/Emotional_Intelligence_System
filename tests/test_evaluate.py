@@ -47,3 +47,23 @@ class ConfusionTests(unittest.TestCase):
     def test_bad_fold_count_is_rejected(self):
         with self.assertRaises(ValueError):
             confusion_and_brier(ROWS, "emotional_state", folds=1)
+
+
+from evaluate import fit_temperature, log_loss
+
+
+class TemperatureFitTests(unittest.TestCase):
+    def test_log_loss_is_positive_and_beats_a_uniform_guess_at_the_best_temperature(self):
+        best, loss = fit_temperature(ROWS, "emotional_state", folds=3)
+        classes = len({r["emotional_state"] for r in ROWS})
+        self.assertGreater(loss, 0)
+        self.assertLess(loss, __import__("math").log(classes))
+        self.assertGreater(best, 0)
+
+    def test_the_best_temperature_is_at_least_as_good_as_the_default(self):
+        _, loss = fit_temperature(ROWS, "emotional_state", folds=3)
+        self.assertLessEqual(loss, log_loss(ROWS, "emotional_state", 1.0, folds=3) + 1e-9)
+
+    def test_bad_folds_are_rejected(self):
+        with self.assertRaises(ValueError):
+            log_loss(ROWS, "emotional_state", 1.0, folds=1)

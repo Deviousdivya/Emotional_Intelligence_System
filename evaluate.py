@@ -9,6 +9,7 @@ Folds are assigned by row position (row i goes to fold i % k), so the result is 
 
 import argparse
 import csv
+import math
 from pathlib import Path
 
 from emotion_model import HybridNaiveBayes
@@ -61,9 +62,30 @@ def confusion_and_brier(rows, target, folds=5):
     return matrix, total / len(labelled)
 
 
+def log_loss(rows, target, temperature=1.0, folds=5):
+    """Cross-validated log loss (lower is better) at a given temperature."""
+    if folds < 2:
+        raise ValueError("folds must be at least 2")
+    labelled = [row for row in rows if str(row.get(target, "")).strip()]
+    total = 0.0
+    for fold in range(folds):
+        model = HybridNaiveBayes([r for i, r in enumerate(labelled) if i % folds != fold], target)
+        for row in (r for i, r in enumerate(labelled) if i % folds == fold):
+            probabilities = model.predict_proba(row, temperature)
+            total -= math.log(max(probabilities.get(str(row[target]).strip(), 0.0), 1e-12))
+    return total / len(labelled)
+
+
+def fit_temperature(rows, target, folds=5, grid=(0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0)):
+    """The temperature from `grid` with the lowest cross-validated log loss, and that loss."""
+    best = min(((log_loss(rows, target, t, folds), t) for t in grid))
+    return best[1], best[0]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--folds", type=int, default=5)
+    parser.add_argument("--temperature", action="store_true", help="also find the temperature that calibrates the probabilities best")
     parser.add_argument("--matrix", action="store_true", help="also print the confusion matrix")
     parser.add_argument("--csv", default=str(Path(__file__).with_name("train_data.csv")))
     args = parser.parse_args()
@@ -74,6 +96,9 @@ def main():
         print(f"{target}: {accuracy:.1%} accuracy ({args.folds}-fold, {len(rows)} rows)")
         for label, value in recall.items():
             print(f"  {label:<12} recall {value:.1%}")
+        if args.temperature:
+            best, loss = fit_temperature(rows, target, args.folds)
+            print(f"  best temperature {best} (log loss {loss:.3f}; at 1.0 it is {log_loss(rows, target, 1.0, args.folds):.3f})")
         matrix, brier = confusion_and_brier(rows, target, args.folds)
         print(f"  Brier score {brier:.3f}")
         if args.matrix:
