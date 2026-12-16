@@ -9,7 +9,7 @@ import urllib.parse
 
 from catalog import ACTIONS, STATES, TIMINGS
 from emotion_model import EmotionModel
-from http_utils import CORS_PREFLIGHT, cors_headers, positive_float_env, request_id
+from http_utils import CORS_PREFLIGHT, cors_headers, etag_for, not_modified, positive_float_env, request_id
 from ratelimit import RateLimiter
 
 
@@ -51,6 +51,28 @@ class AppHandler(BaseHTTPRequestHandler):
     def _send_json(self, status, value):
         self._send(status, json_bytes(value), "application/json; charset=utf-8")
 
+    def _send_cacheable_json(self, value):
+        """For data that only changes with a deploy: an ETag lets a client revalidate with a tiny 304."""
+        body = json_bytes(value)
+        tag = etag_for(body)
+        if not_modified(self.headers.get("If-None-Match"), tag):
+            self.send_response(304)
+            self.send_header("ETag", tag)
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("ETag", tag)
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Request-Id", request_id(self.headers.get("X-Request-Id")))
+        for name, value in cors_headers(self.headers.get("Origin"), ALLOWED_ORIGINS).items():
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_OPTIONS(self):
         # CORS preflight: answer only for allowed origins; otherwise there is nothing to grant
         allowed = cors_headers(self.headers.get("Origin"), ALLOWED_ORIGINS)
@@ -67,12 +89,11 @@ class AppHandler(BaseHTTPRequestHandler):
             return
 
         if route == "/api/catalog":
-            self._send_json(200, {"states": STATES, "actions": ACTIONS, "timings": TIMINGS})
+            self._send_cacheable_json({"states": STATES, "actions": ACTIONS, "timings": TIMINGS})
             return
 
         if route == "/api/overview":
-            self._send_json(
-                200,
+            self._send_cacheable_json(
                 {
                     "training_samples": MODEL.state_model.total_rows,
                     "state_counts": MODEL.state_counts,

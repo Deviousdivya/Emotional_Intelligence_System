@@ -45,3 +45,23 @@ class EnvTests(unittest.TestCase):
     def test_falls_back_for_missing_bad_or_non_positive_values(self):
         for env in ({}, {"T": "abc"}, {"T": "0"}, {"T": "-1"}, {"T": "inf"}, {"T": ""}, {"T": "nan"}):
             self.assertEqual(positive_float_env(env, "T", 1.0), 1.0, env)
+
+
+from http_utils import etag_for, not_modified
+
+
+class EtagTests(unittest.TestCase):
+    def test_same_body_same_etag_different_body_different_etag(self):
+        self.assertEqual(etag_for(b"abc"), etag_for(b"abc"))
+        self.assertNotEqual(etag_for(b"abc"), etag_for(b"abd"))
+        self.assertRegex(etag_for(b"abc"), r'^"[0-9a-f]{16}"$')
+
+    def test_not_modified_matching(self):
+        tag = etag_for(b"abc")
+        self.assertTrue(not_modified(tag, tag))
+        self.assertTrue(not_modified("W/" + tag, tag))
+        self.assertTrue(not_modified('"other", ' + tag, tag))
+        self.assertTrue(not_modified("*", tag))
+        self.assertFalse(not_modified('"other"', tag))
+        self.assertFalse(not_modified(None, tag))
+        self.assertFalse(not_modified("", tag))

@@ -173,3 +173,15 @@ class HeaderTests(ServerTests):
             self.assertIsNone(headers["Access-Control-Allow-Origin"])
         finally:
             app.ALLOWED_ORIGINS = original
+
+    def test_overview_and_catalog_support_etag_revalidation(self):
+        for path in ("/api/overview", "/api/catalog"):
+            status, headers = self.raw(path)
+            self.assertEqual(status, 200)
+            tag = headers["ETag"]
+            self.assertRegex(tag, r'^"[0-9a-f]{16}"$')
+            status, headers = self.raw(path, {"If-None-Match": tag})
+            self.assertEqual(status, 304, path)
+            self.assertEqual(headers["ETag"], tag)
+            status, _ = self.raw(path, {"If-None-Match": '"stale"'})
+            self.assertEqual(status, 200)

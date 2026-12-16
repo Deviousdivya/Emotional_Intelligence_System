@@ -41,3 +41,18 @@ def positive_float_env(environ, name, default=1.0):
     except (TypeError, ValueError):
         return default
     return value if value > 0 and value != float("inf") else default
+
+
+def etag_for(body):
+    """A strong ETag for a response body (bytes)."""
+    import hashlib
+
+    return '"' + hashlib.sha256(body).hexdigest()[:16] + '"'
+
+
+def not_modified(if_none_match, etag):
+    """True when the client already has this version (handles a comma-separated list and the * wildcard)."""
+    if not if_none_match:
+        return False
+    candidates = [c.strip().removeprefix("W/") for c in if_none_match.split(",")]
+    return "*" in candidates or etag in candidates
