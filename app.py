@@ -9,7 +9,7 @@ import urllib.parse
 
 from catalog import ACTIONS, STATES, TIMINGS
 from emotion_model import EmotionModel
-from http_utils import CORS_PREFLIGHT, cors_headers, request_id
+from http_utils import CORS_PREFLIGHT, cors_headers, positive_float_env, request_id
 from ratelimit import RateLimiter
 
 
@@ -18,7 +18,12 @@ BASE_DIR = Path(__file__).resolve().parent
 PUBLIC_DIR = BASE_DIR / "public"
 STATIC_DIR = PUBLIC_DIR / "static"
 TEMPLATE_DIR = PUBLIC_DIR
-MODEL = EmotionModel(BASE_DIR / "train_data.csv")
+# STATE_TEMPERATURE / INTENSITY_TEMPERATURE soften over-confident probabilities (see evaluate.py --temperature); default 1 = unchanged
+MODEL = EmotionModel(
+    BASE_DIR / "train_data.csv",
+    state_temperature=positive_float_env(os.environ, "STATE_TEMPERATURE"),
+    intensity_temperature=positive_float_env(os.environ, "INTENSITY_TEMPERATURE"),
+)
 # POST requests per client per minute; set RATE_LIMIT=0 to turn limiting off
 ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "")  # comma-separated; empty = no cross-origin access
 LIMITER = RateLimiter(limit=int(os.environ.get("RATE_LIMIT", "60")))

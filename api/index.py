@@ -24,9 +24,13 @@ sys.path.insert(0, str(ROOT))
 
 from catalog import ACTIONS, STATES, TIMINGS  # noqa: E402
 from emotion_model import EmotionModel  # noqa: E402
-from http_utils import CORS_PREFLIGHT, cors_headers, request_id  # noqa: E402
+from http_utils import CORS_PREFLIGHT, cors_headers, positive_float_env, request_id  # noqa: E402
 
-MODEL = EmotionModel(ROOT / "train_data.csv")
+MODEL = EmotionModel(
+    ROOT / "train_data.csv",
+    state_temperature=positive_float_env(os.environ, "STATE_TEMPERATURE"),
+    intensity_temperature=positive_float_env(os.environ, "INTENSITY_TEMPERATURE"),
+)
 MAX_BODY = 128_000
 ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "")  # comma-separated; empty = no cross-origin access
 

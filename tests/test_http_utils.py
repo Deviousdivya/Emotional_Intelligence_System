@@ -33,3 +33,15 @@ class CorsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+from http_utils import positive_float_env
+
+
+class EnvTests(unittest.TestCase):
+    def test_reads_a_positive_number(self):
+        self.assertEqual(positive_float_env({"T": "2.5"}, "T"), 2.5)
+
+    def test_falls_back_for_missing_bad_or_non_positive_values(self):
+        for env in ({}, {"T": "abc"}, {"T": "0"}, {"T": "-1"}, {"T": "inf"}, {"T": ""}, {"T": "nan"}):
+            self.assertEqual(positive_float_env(env, "T", 1.0), 1.0, env)

@@ -32,3 +32,12 @@ CORS_PREFLIGHT = {
     "Access-Control-Allow-Headers": "Content-Type, X-Request-Id",
     "Access-Control-Max-Age": "600",
 }
+
+
+def positive_float_env(environ, name, default=1.0):
+    """A positive float from an environment mapping; anything missing, malformed or non-positive gives `default`."""
+    try:
+        value = float(environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+    return value if value > 0 and value != float("inf") else default
