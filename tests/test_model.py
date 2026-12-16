@@ -195,3 +195,25 @@ class BatchTests(unittest.TestCase):
             MODEL.analyze_many([{"journal_text": "x"}] * (EmotionModel.MAX_BATCH + 1))
         with self.assertRaises(ValueError):
             MODEL.analyze_many({"journal_text": "x"})
+
+
+class TemperatureTests(unittest.TestCase):
+    ROW = {"journal_text": "so much to do and no time", "stress_level": 4}
+
+    def test_default_temperature_changes_nothing(self):
+        self.assertEqual(MODEL.state_model.predict_proba(self.ROW), MODEL.state_model.predict_proba(self.ROW, 1.0))
+
+    def test_higher_temperature_is_less_confident_and_still_sums_to_one(self):
+        cool = MODEL.state_model.predict_proba(self.ROW, 0.5)
+        warm = MODEL.state_model.predict_proba(self.ROW, 3.0)
+        self.assertGreater(max(cool.values()), max(warm.values()))
+        self.assertAlmostEqual(sum(warm.values()), 1.0, places=6)
+
+    def test_temperature_never_changes_the_top_class(self):
+        for temperature in (0.5, 1.0, 2.0, 5.0):
+            self.assertEqual(MODEL.state_model.predict(self.ROW, temperature)[0], MODEL.state_model.predict(self.ROW)[0])
+
+    def test_non_positive_temperature_is_rejected(self):
+        for bad in (0, -1):
+            with self.assertRaises(ValueError):
+                MODEL.state_model.predict_proba(self.ROW, bad)

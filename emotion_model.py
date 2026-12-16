@@ -100,7 +100,14 @@ class HybridNaiveBayes:
                 variance = sum((value - mean) ** 2 for value in values) / len(values)
                 self.numeric_stats[feature][label] = (mean, max(variance, 0.12))
 
-    def predict_proba(self, row):
+    def predict_proba(self, row, temperature=1.0):
+        """Class probabilities. `temperature` softens (above 1) or sharpens (below 1) them; the default 1.0 is unchanged.
+
+        Naive Bayes multiplies many roughly independent signals, which usually makes it over-confident. A temperature
+        above 1 (see evaluate.fit_temperature) brings the stated confidence closer to how often it is right.
+        """
+        if not temperature > 0:
+            raise ValueError("temperature must be positive")
         scores = {}
         vocab_size = max(1, len(self.vocabulary) + 1)
         token_list = tokenize(row.get(TEXT_FIELD, ""))
@@ -141,12 +148,12 @@ class HybridNaiveBayes:
             scores[label] = score
 
         peak = max(scores.values())
-        exponentials = {label: math.exp(value - peak) for label, value in scores.items()}
+        exponentials = {label: math.exp((value - peak) / temperature) for label, value in scores.items()}
         total = sum(exponentials.values()) or 1.0
         return {label: value / total for label, value in exponentials.items()}
 
-    def predict(self, row):
-        probabilities = self.predict_proba(row)
+    def predict(self, row, temperature=1.0):
+        probabilities = self.predict_proba(row, temperature)
         label = max(probabilities, key=probabilities.get)
         return label, probabilities
 
