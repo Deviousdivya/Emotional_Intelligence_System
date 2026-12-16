@@ -301,6 +301,13 @@ Measured with `evaluate.py`: emotional state is predicted with about 60% accurac
 intensity is only about 25% (chance is 20%), so treat intensity as a rough hint. The local server limits POSTs to 60
 a minute per client; set `RATE_LIMIT` to change that, or `0` to turn it off.
 
+### Calibration and data checks
+- `python evaluate.py --temperature` finds the temperature that calibrates the probabilities best. The state model is mildly over-confident (best 1.5); the intensity model very much so (best 8).
+- `STATE_TEMPERATURE` and `INTENSITY_TEMPERATURE` apply a temperature in both servers. Unset, nothing changes, and the predicted state never changes either way.
+- `python tune.py` compares smoothing constants by cross-validation; `python data_quality.py` health-checks `train_data.csv`.
+- `/api/overview` and `/api/catalog` send an `ETag` and answer `304` to `If-None-Match`.
+- `docs/ARCHITECTURE.md` explains the modules, the request flow and what to change to scale.
+
 ### More tools and settings
 - `python bench.py` reports training time (about 110 ms for 1,200 rows) and `analyze()` latency.
 - CI runs on Python 3.12 and 3.13 and prints cross-validated accuracy on every run. See `SECURITY.md` for what is and is not kept, and `CHANGELOG.md`.
