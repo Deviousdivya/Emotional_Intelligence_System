@@ -217,3 +217,20 @@ class TemperatureTests(unittest.TestCase):
         for bad in (0, -1):
             with self.assertRaises(ValueError):
                 MODEL.state_model.predict_proba(self.ROW, bad)
+
+
+class CalibratedModelTests(unittest.TestCase):
+    PAYLOAD = {"journal_text": "I feel completely overwhelmed by work and deadlines", "stress_level": 5}
+
+    def test_default_model_is_unchanged(self):
+        self.assertEqual(EmotionModel(ROOT / "train_data.csv").analyze(self.PAYLOAD), MODEL.analyze(self.PAYLOAD))
+
+    def test_a_calibrated_model_is_less_confident_but_predicts_the_same_state(self):
+        calibrated = EmotionModel(ROOT / "train_data.csv", state_temperature=3.0, intensity_temperature=8.0)
+        a, b = MODEL.analyze(self.PAYLOAD), calibrated.analyze(self.PAYLOAD)
+        self.assertEqual(a["predicted_state"], b["predicted_state"])
+        self.assertLess(b["confidence"], a["confidence"])
+
+    def test_bad_temperatures_are_rejected(self):
+        with self.assertRaises(ValueError):
+            EmotionModel(ROOT / "train_data.csv", state_temperature=0)

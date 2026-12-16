@@ -183,7 +183,13 @@ class HybridNaiveBayes:
 
 
 class EmotionModel:
-    def __init__(self, csv_path):
+    def __init__(self, csv_path, state_temperature=1.0, intensity_temperature=1.0):
+        # 1.0 keeps the original probabilities; see evaluate.py --temperature for calibrated values
+        for value in (state_temperature, intensity_temperature):
+            if not value > 0:
+                raise ValueError("temperature must be positive")
+        self.state_temperature = state_temperature
+        self.intensity_temperature = intensity_temperature
         with Path(csv_path).open("r", encoding="utf-8-sig", newline="") as handle:
             self.rows = list(csv.DictReader(handle))
         if not self.rows:
@@ -268,8 +274,8 @@ class EmotionModel:
 
     def analyze(self, payload):
         row = self._prepare_input(payload)
-        state, state_probabilities = self.state_model.predict(row)
-        intensity_label, intensity_probabilities = self.intensity_model.predict(row)
+        state, state_probabilities = self.state_model.predict(row, self.state_temperature)
+        intensity_label, intensity_probabilities = self.intensity_model.predict(row, self.intensity_temperature)
         intensity = min(5, max(1, int(float(intensity_label))))
         confidence = state_probabilities[state]
         action, timing = self._recommendation(
